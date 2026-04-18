@@ -145,29 +145,39 @@ export default function Home() {
 
       if (response.ok) {
         fetchFiles();
+        alert('File deleted successfully');
+      } else {
+        const errorData = await response.json().catch(() => ({}));
+        alert(`Failed to delete file: ${errorData.error || 'Unknown error'}`);
       }
     } catch (error) {
       console.error('Failed to delete file:', error);
+      alert('Failed to delete file: Network error');
     }
   };
 
   // 生成临时链接
   const handleGenerateTempLink = async (id: number) => {
     try {
-      // 这里简化处理，直接调用 fileService 生成临时链接
-      // 实际项目中应该通过 API 接口实现
-      const response = await fetch('/api/files');
-      const allFiles = await response.json();
-      const file = allFiles.find((f: File) => f.id === id);
-      
-      if (file && file.is_public === 0) {
-        // 模拟生成临时链接
-        const tempLink = `/api/files/temp/${Math.random().toString(36).substring(2, 15)}`;
-        setTempLink(tempLink);
+      const response = await fetch(`/api/files/temp-link/${id}`, {
+        method: 'POST',
+        headers: {
+          'Content-Type': 'application/json'
+        },
+        body: JSON.stringify({ expiresIn: 3600 }) // 1 hour
+      });
+
+      if (response.ok) {
+        const data = await response.json();
+        setTempLink(data.link);
         setSelectedFileId(id);
+      } else {
+        const errorData = await response.json().catch(() => ({}));
+        alert(`Failed to generate temporary link: ${errorData.error || 'Unknown error'}`);
       }
     } catch (error) {
       console.error('Failed to generate temporary link:', error);
+      alert('Failed to generate temporary link: Network error');
     }
   };
 
