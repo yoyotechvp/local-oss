@@ -1,0 +1,81 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Test File Upload</title>
+</head>
+<body>
+    <h1>Test File Upload</h1>
+    <form id="uploadForm">
+        <input type="file" id="fileInput" required>
+        <label>
+            <input type="checkbox" id="isPublic"> Public
+        </label>
+        <button type="submit">Upload</button>
+    </form>
+    <div id="result"></div>
+    <div id="logs"></div>
+
+    <script>
+        document.getElementById('uploadForm').addEventListener('submit', async (e) => {
+            e.preventDefault();
+            const file = document.getElementById('fileInput').files[0];
+            const isPublic = document.getElementById('isPublic').checked;
+            const resultDiv = document.getElementById('result');
+            const logsDiv = document.getElementById('logs');
+
+            if (!file) {
+                resultDiv.textContent = 'Please select a file';
+                return;
+            }
+
+            resultDiv.textContent = 'Uploading...';
+            logsDiv.innerHTML = '';
+
+            try {
+                // 分片上传
+                const chunkSize = 5 * 1024 * 1024; // 5MB per chunk
+                const totalChunks = Math.ceil(file.size / chunkSize);
+                logsDiv.innerHTML += `<p>Total chunks: ${totalChunks}</p>`;
+
+                for (let i = 0; i < totalChunks; i++) {
+                    const start = i * chunkSize;
+                    const end = Math.min(start + chunkSize, file.size);
+                    const chunk = file.slice(start, end);
+                    logsDiv.innerHTML += `<p>Uploading chunk ${i+1}/${totalChunks}, size: ${chunk.size}</p>`;
+
+                    const formData = new FormData();
+                    formData.append('file', chunk);
+                    formData.append('chunkIndex', i.toString());
+                    formData.append('totalChunks', totalChunks.toString());
+                    formData.append('fileName', file.name);
+                    formData.append('contentType', file.type);
+                    formData.append('isPublic', isPublic.toString());
+
+                    const response = await fetch('/api/files/chunk', {
+                        method: 'POST',
+                        body: formData
+                    });
+
+                    logsDiv.innerHTML += `<p>Response status: ${response.status}</p>`;
+                    
+                    if (!response.ok) {
+                        const errorData = await response.json().catch(() => ({}));
+                        logsDiv.innerHTML += `<p>Error: ${JSON.stringify(errorData)}</p>`;
+                        throw new Error(`Failed to upload chunk: ${errorData.error || response.statusText}`);
+                    }
+
+                    const responseData = await response.json();
+                    logsDiv.innerHTML += `<p>Response data: ${JSON.stringify(responseData)}</p>`;
+                }
+
+                resultDiv.textContent = 'Upload completed successfully!';
+            } catch (error) {
+                resultDiv.textContent = `Error: ${error.message}`;
+                logsDiv.innerHTML += `<p>Error: ${error.message}</p>`;
+            }
+        });
+    </script>
+</body>
+</html>
