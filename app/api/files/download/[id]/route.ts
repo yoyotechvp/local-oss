@@ -3,7 +3,7 @@ import { fileService } from '@/lib/fileService';
 
 export async function GET(request: Request, { params }: { params: { id: string } }) {
   try {
-    const id = parseInt(params.id);
+    const id = parseInt((await params).id);
     const file = fileService.getFileById(id);
     if (!file) {
       return NextResponse.json({ error: 'File not found' }, { status: 404 });
@@ -27,6 +27,7 @@ export async function GET(request: Request, { params }: { params: { id: string }
       },
     });
   } catch (error) {
+    console.error('Error downloading file:', error);
     return NextResponse.json({ error: 'Failed to download file' }, { status: 500 });
   }
 }
