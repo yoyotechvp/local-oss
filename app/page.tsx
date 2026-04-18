@@ -52,6 +52,8 @@ export default function Home() {
     const file = e.target.files?.[0];
     if (!file) return;
 
+    console.log('Starting file upload:', file.name, file.size);
+
     const uploadId = Date.now().toString();
     const newProgress: UploadProgress = {
       id: uploadId,
@@ -66,11 +68,13 @@ export default function Home() {
       // 分片上传
       const chunkSize = 5 * 1024 * 1024; // 5MB per chunk
       const totalChunks = Math.ceil(file.size / chunkSize);
+      console.log('Total chunks:', totalChunks);
 
       for (let i = 0; i < totalChunks; i++) {
         const start = i * chunkSize;
         const end = Math.min(start + chunkSize, file.size);
         const chunk = file.slice(start, end);
+        console.log(`Uploading chunk ${i+1}/${totalChunks}, size: ${chunk.size}`);
 
         const formData = new FormData();
         formData.append('file', chunk);
@@ -80,14 +84,21 @@ export default function Home() {
         formData.append('contentType', file.type);
         formData.append('isPublic', isPublic.toString());
 
+        console.log('Sending request to /api/files/chunk');
         const response = await fetch('/api/files/chunk', {
           method: 'POST',
           body: formData
         });
 
+        console.log('Response status:', response.status);
         if (!response.ok) {
-          throw new Error('Failed to upload chunk');
+          const errorData = await response.json().catch(() => ({}));
+          console.error('Upload failed:', errorData);
+          throw new Error(`Failed to upload chunk: ${errorData.error || response.statusText}`);
         }
+
+        const responseData = await response.json();
+        console.log('Response data:', responseData);
 
         // 更新进度
         const progress = Math.round(((i + 1) / totalChunks) * 100);
@@ -112,6 +123,7 @@ export default function Home() {
       // 重新加载文件列表
       fetchFiles();
     } catch (error) {
+      console.error('Upload error:', error);
       setUploadProgress(prev =>
         prev.map(p =>
           p.id === uploadId
