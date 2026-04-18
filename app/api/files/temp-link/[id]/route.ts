@@ -11,7 +11,11 @@ export async function POST(request: Request, { params }: { params: { id: string 
       return NextResponse.json({ error: 'File not found' }, { status: 404 });
     }
     
-    return NextResponse.json({ link: tempLink });
+    // 生成完整的链接，包含 origin
+    const origin = request.headers.get('origin') || `http://localhost:3001`;
+    const fullLink = `${origin}${tempLink}`;
+    
+    return NextResponse.json({ link: fullLink });
   } catch (error) {
     console.error('Error generating temporary link:', error);
     return NextResponse.json({ error: 'Failed to generate temporary link' }, { status: 500 });

@@ -29,7 +29,8 @@ db.exec(`
     upload_date DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
     last_modified DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
     temporary_token TEXT,
-    token_expiry DATETIME
+    token_expiry DATETIME,
+    token_used INTEGER NOT NULL DEFAULT 0
   );
 
   CREATE INDEX IF NOT EXISTS idx_files_file_path ON files(file_path);
