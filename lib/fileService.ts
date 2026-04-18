@@ -176,8 +176,17 @@ class FileService {
 
   // 通过临时令牌获取文件
   getFileByToken(token: string): FileMetadata | null {
-    const getFile = db.prepare('SELECT * FROM files WHERE temporary_token = ? AND token_expiry > ?');
-    return getFile.get(token, new Date().toISOString()) as FileMetadata | null;
+    // 首先获取未使用的临时链接
+    const getFile = db.prepare('SELECT * FROM files WHERE temporary_token = ? AND token_expiry > ? AND token_used = 0');
+    const file = getFile.get(token, new Date().toISOString()) as FileMetadata | null;
+
+    if (file) {
+      // 标记为已使用
+      const update = db.prepare('UPDATE files SET token_used = 1 WHERE id = ?');
+      update.run(file.id);
+    }
+
+    return file;
   }
 
   // 生成临时链接
@@ -193,7 +202,7 @@ class FileService {
     const expiry = new Date(Date.now() + expiresIn * 1000).toISOString();
 
     const update = db.prepare(`
-      UPDATE files SET temporary_token = ?, token_expiry = ? WHERE id = ?
+      UPDATE files SET temporary_token = ?, token_expiry = ?, token_used = 0 WHERE id = ?
     `);
     update.run(token, expiry, fileId);
 
