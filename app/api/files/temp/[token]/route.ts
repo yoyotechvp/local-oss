@@ -3,7 +3,7 @@ import { fileService } from '@/lib/fileService';
 
 export async function GET(request: Request, { params }: { params: { token: string } }) {
   try {
-    const token = params.token;
+    const token = (await params).token;
     const file = fileService.getFileByToken(token);
     if (!file) {
       return NextResponse.json({ error: 'Invalid or expired token' }, { status: 404 });
@@ -22,6 +22,7 @@ export async function GET(request: Request, { params }: { params: { token: strin
       },
     });
   } catch (error) {
+    console.error('Error downloading file with token:', error);
     return NextResponse.json({ error: 'Failed to download file' }, { status: 500 });
   }
 }
